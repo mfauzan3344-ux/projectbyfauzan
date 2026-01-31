@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCAN ABSENSI - Pro Premium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+    
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --surface: #ffffff;
+            --accent: linear-gradient(135deg, #007aff 0%, #0056b3 100%); 
+            --accent-solid: #007aff;
+            --glow: rgba(0, 122, 255, 0.4);
+            --text-main: #1c1c1e;
+            --text-dim: #6e6e73;
+            --success: #34c759;
+            --error: #ff3b30;
+            --premium-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            background-image: radial-gradient(at 0% 0%, rgba(0, 122, 255, 0.05) 0px, transparent 50%), 
+                              radial-gradient(at 100% 100%, rgba(52, 199, 89, 0.05) 0px, transparent 50%);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 90%;
+            max-width: 400px;
+            perspective: 1200px;
+        }
+
+        @keyframes premiumIn {
+            0% { opacity: 0; transform: translateY(40px) rotateX(-10deg); }
+            100% { opacity: 1; transform: translateY(0) rotateX(0); }
+        }
+
+        .view-animate { animation: premiumIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .anim-1 { opacity: 0; animation: premiumIn 0.8s ease forwards 0.1s; }
+        .anim-2 { opacity: 0; animation: premiumIn 0.8s ease forwards 0.2s; }
+        .anim-3 { opacity: 0; animation: premiumIn 0.8s ease forwards 0.3s; }
+        .anim-4 { opacity: 0; animation: premiumIn 0.8s ease forwards 0.4s; }
+
+        .minimal-scan-icon {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface);
+            border-radius: 35px;
+            box-shadow: var(--premium-shadow);
+        }
+
+        .minimal-scan-icon::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border: 2px solid var(--accent-solid);
+            border-radius: 42px;
+            animation: pulse 2.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.1); opacity: 0.2; }
+            100% { transform: scale(1); opacity: 0.6; }
+        }
+
+        /* --- PERBAIKAN BINGKAI KAMERA --- */
+        #frame-luxury {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #000;
+            border-radius: 45px;
+            border: 10px solid var(--surface);
+            box-shadow: var(--premium-shadow);
+            margin-bottom: 30px;
+            overflow: hidden; /* Memotong video agar mengikuti border-radius */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #reader { 
+            width: 100% !important; 
+            height: 100% !important; 
+            border: none !important; 
+        }
+
+        #reader video { 
+            width: 100% !important; 
+            height: 100% !important; 
+            object-fit: cover !important; /* Membuat video FULL di dalam kotak */
+            object-position: center;
+        }
+        /* -------------------------------- */
+
+        .scan-line {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, transparent, var(--accent-solid), transparent);
+            box-shadow: 0 0 20px var(--accent-solid);
+            z-index: 10;
+            animation: scanMove 3s ease-in-out infinite;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 20px;
+            border-radius: 24px;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: none;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 15px 30px var(--glow);
+        }
+
+        .btn-primary:hover { transform: translateY(-5px); box-shadow: 0 20px 40px var(--glow); }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            color: var(--text-main);
+            margin-top: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        .btn:active { transform: scale(0.94); }
+
+        #status-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-dim);
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .auth-layer {
+            position: absolute; inset: 0;
+            background: rgba(255, 255, 255, 0.95);
+            z-index: 100; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+            backdrop-filter: blur(15px);
+        }
+
+        @keyframes scanMove { 0%, 100% { top: 5%; } 50% { top: 95%; } }
+        .hide { display: none !important; }
+
+        .back-link {
+            margin-top: 30px; color: var(--text-dim); cursor: pointer; text-align: center; font-size: 13px; font-weight: 600; transition: 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <div id="landing-view">
+            <div class="minimal-scan-icon anim-1">
+                <i data-lucide="qr-code" style="width: 50px; height: 50px; color: var(--accent-solid);"></i>
+            </div>
+            <div style="text-align: center; margin-bottom: 45px;">
+                <h1 class="anim-2" style="font-size: 28px; font-weight: 800; margin: 0 0 10px 0; letter-spacing: -1px;">PROJECT BY FAUZAN</h1>
+                <p class="anim-3" style="color: var(--text-dim); font-size: 16px; line-height: 1.6;">Scan QR atau upload file untuk absensi.</p>
+            </div>
+            <div class="anim-4">
+                <button class="btn btn-primary" onclick="changeView('landing-view', 'scanner-view', true)">
+                    <i data-lucide="camera" style="width: 22px;"></i> Buka Kamera
+                </button>
+                <label class="btn btn-secondary">
+                    <i data-lucide="image" style="width: 22px;"></i> Upload Galeri
+                    <input type="file" id="landing-upload" accept="image/*" style="display:none">
+                </label>
+            </div>
+        </div>
+
+        <div id="scanner-view" class="hide">
+            <div id="status-label">System Scanning Core...</div>
+            <div id="frame-luxury">
+                <div class="scan-line"></div>
+                <div id="reader"></div>
+                
+                <div id="success-layer" class="auth-layer">
+                    <div style="width: 80px; height: 80px; background: #e8f9ee; border-radius: 30px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+                        <i data-lucide="check" style="color: var(--success); width: 45px; height: 45px;"></i>
+                    </div>
+                    <p style="color: var(--success); font-weight: 800; font-size: 16px;">ABSENSI BERHASIL</p>
+                </div>
+
+                <div id="error-layer" class="auth-layer">
+                    <div style="width: 80px; height: 80px; background: #fff1f0; border-radius: 30px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+                        <i data-lucide="x" style="color: var(--error); width: 45px; height: 45px;"></i>
+                    </div>
+                    <p style="color: var(--error); font-weight: 800; font-size: 16px;">QR TIDAK VALID</p>
+                </div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="toggleCamera()">
+                <i data-lucide="refresh-cw" style="width: 20px;"></i> Ganti Kamera
+            </button>
+            <div class="back-link" onclick="location.reload()">Batal & Kembali</div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const API_URL = "https://script.google.com/macros/s/AKfycbyX3ZdUip8ncHTLG_fVdBYWkXDpBROi-tRnhb5y4ePV_A2KHZRR-dr1H-dtwSJ2SrMa/exec";
+        let html5QrScanner;
+        let isProcessing = false;
+        let currentFacingMode = "environment";
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSuccessSound() {
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc1.type = 'sine'; osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            osc2.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+            osc1.start(); osc2.start();
+            osc1.stop(audioCtx.currentTime + 0.5); osc2.stop(audioCtx.currentTime + 0.5);
+            if (navigator.vibrate) navigator.vibrate([50, 30, 50]);
+        }
+
+        function playErrorSound() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+            if (navigator.vibrate) navigator.vibrate(200);
+        }
+
+        function changeView(fromId, toId, startCam = false) {
+            const from = document.getElementById(fromId);
+            const to = document.getElementById(toId);
+            from.style.opacity = '0';
+            setTimeout(() => {
+                from.classList.add('hide');
+                to.classList.remove('hide');
+                to.classList.add('view-animate');
+                if(startCam) initCamera();
+            }, 400);
+        }
+
+        /* --- PERBAIKAN INISIALISASI KAMERA --- */
+        function initCamera() {
+            html5QrScanner = new Html5Qrcode("reader");
+            const config = { 
+                fps: 30, 
+                qrbox: (w, h) => { return { width: w * 0.7, height: h * 0.7 } },
+                aspectRatio: 1.0 // Mengajukan permintaan rasio kotak ke sistem
+            };
+            html5QrScanner.start({ facingMode: currentFacingMode }, config, handleSuccess);
+        }
+
+        async function handleSuccess(decodedText) {
+            if (isProcessing) return;
+            isProcessing = true;
+            const data = decodedText.split(",");
+            if (data.length < 2) {
+                document.getElementById('error-layer').style.display = 'flex';
+                playErrorSound();
+                setTimeout(() => location.reload(), 2000);
+                return;
+            }
+            playSuccessSound();
+            document.getElementById('success-layer').style.display = 'flex';
+            try { await html5QrScanner.stop(); } catch(e) {}
+            const params = new URLSearchParams({
+                id: data[0]?.trim(), nama: data[1]?.trim(), asal: data[2]?.trim() || "N/A"
+            });
+            fetch(`${API_URL}?${params.toString()}`).finally(() => {
+                setTimeout(() => location.reload(), 2500);
+            });
+        }
+
+        async function toggleCamera() {
+            if (html5QrScanner) {
+                await html5QrScanner.stop();
+                currentFacingMode = (currentFacingMode === "environment") ? "user" : "environment";
+                initCamera();
+            }
+        }
+
+        document.getElementById('landing-upload').addEventListener('change', e => {
+            if (e.target.files.length === 0) return;
+            const reader = new Html5Qrcode("reader");
+            reader.scanFile(e.target.files[0], true)
+                .then(decodedText => {
+                    changeView('landing-view', 'scanner-view', false);
+                    handleSuccess(decodedText);
+                })
+                .catch(() => {
+                    alert("QR Code tidak terbaca!");
+                    location.reload();
+                });
+        });
+    </script>
+</body>
+</html>
